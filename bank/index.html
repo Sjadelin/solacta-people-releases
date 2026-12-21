@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Terug naar Solacta People</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: #F8F5EF; color: #25212D; }
+  @media (prefers-color-scheme: dark) { body { background: #0B0914; color: #F4F0FF; } .card { background: #17141F !important; } .muted { color: #B9B2C8 !important; } }
+  .card { max-width: 420px; margin: 24px; padding: 28px 24px; border-radius: 20px; background: #fff; box-shadow: 0 2px 16px rgba(0,0,0,.08); text-align: center; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { margin: 0 0 16px; }
+  .muted { color: #6B6478; font-size: 14px; }
+  a.btn, button { display: block; width: 100%; box-sizing: border-box; padding: 14px 18px; border-radius: 999px; border: 0; font: inherit; font-weight: 600;
+                  text-decoration: none; cursor: pointer; margin: 0 0 10px; }
+  a.btn { background: #AD7C35; color: #fff; }
+  button { background: transparent; color: inherit; border: 1px solid #AD7C35; }
+  .err { color: #C0392B; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1 id="title">Bijna klaar</h1>
+  <p id="msg">Tik op de knop om terug te gaan naar Solacta People. De app rondt de koppeling met je bank af.</p>
+  <a class="btn" id="open" href="#">Terug naar Solacta People</a>
+  <button id="copy" type="button">Adres kopiëren</button>
+  <p class="muted" id="hint">Werkt de knop niet? Kopieer het adres en plak het in de app bij Instellingen → Bankkoppeling.</p>
+</main>
+<script>
+(function () {
+  // Deze pagina bewaart en verstuurt niets: de code gaat alleen naar de app op deze telefoon.
+  var q = new URLSearchParams(location.search);
+  var keep = new URLSearchParams();
+  ['code', 'state', 'error', 'error_description'].forEach(function (k) {
+    var v = q.get(k);
+    if (v && v.length < 2000) keep.set(k, v);
+  });
+  var s = keep.toString();
+  var open = document.getElementById('open');
+  if (!keep.get('code') && !keep.get('error')) {
+    document.getElementById('title').textContent = 'Geen code gevonden';
+    document.getElementById('msg').textContent = 'Deze pagina hoort bij het koppelen van je bank in Solacta People. Begin het koppelen opnieuw vanuit de app.';
+    open.style.display = 'none';
+    document.getElementById('copy').style.display = 'none';
+    document.getElementById('hint').style.display = 'none';
+    return;
+  }
+  if (keep.get('error')) {
+    document.getElementById('title').textContent = 'Koppelen niet gelukt';
+    document.getElementById('title').className = 'err';
+    document.getElementById('msg').textContent = 'De bank gaf geen toestemming. Ga terug naar de app om het opnieuw te proberen.';
+  }
+  var android = /android/i.test(navigator.userAgent);
+  open.href = android
+    ? 'intent://bank?' + s + '#Intent;scheme=solactapeople;package=nl.solacta.people;end'
+    : 'solactapeople://bank?' + s;
+  document.getElementById('copy').addEventListener('click', function () {
+    var url = location.href, b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () {
+      b.textContent = 'Gekopieerd';
+    }, function () {
+      prompt('Kopieer dit adres:', url);
+    });
+  });
+})();
+</script>
+</body>
+</html>
